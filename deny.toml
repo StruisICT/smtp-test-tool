@@ -123,6 +123,8 @@ skip = [
     # eframe pulls the newer.  Resolves when eframe + winit re-align.
     { crate = "accesskit_consumer",    reason = "winit-pinned 0.16 vs eframe-pinned 0.35" },
 
+    { crate = "base64",                reason = "lettre >=0.11.26 uses 0.23, the rest of the tree is on 0.22" },
+
     # --- Random + error stuff -------------------------------------------
     { crate = "getrandom",             reason = "v0.2 (older rand) vs v0.3 (zerocopy & friends)" },
     { crate = "thiserror",             reason = "v1 still pinned by lettre transitives while v2 is current" },

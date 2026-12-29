@@ -155,8 +155,21 @@ fn read_one(s: &mut Stream) -> Result<String> {
     Ok(line)
 }
 
+/// The command as it may appear in the log: PASS carries the password, and
+/// debug logs get pasted into tickets.
+fn loggable(cmd: &str) -> &str {
+    if cmd.starts_with("PASS ") {
+        "PASS <hidden>"
+    } else {
+        cmd
+    }
+}
+
 fn single(s: &mut Stream, cmd: &str) -> Result<String> {
-    debug!(protocol = "pop3", "C: {cmd}");
+    debug!(protocol = "pop3", "C: {}", loggable(cmd));
+    if cmd.contains(['\r', '\n']) {
+        bail!("line breaks are not allowed in the username or password");
+    }
     s.write_all(format!("{cmd}\r\n").as_bytes())?;
     let line = read_one(s)?;
     if line.starts_with("+OK") {
@@ -182,4 +195,15 @@ fn multiline(s: &mut Stream, cmd: &str) -> Result<String> {
         acc.push_str(&line);
     }
     Ok(acc)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::loggable;
+
+    #[test]
+    fn password_stays_out_of_the_log() {
+        assert!(!loggable("PASS hunter2").contains("hunter2"));
+        assert_eq!(loggable("USER me"), "USER me");
+    }
 }

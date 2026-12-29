@@ -32,6 +32,14 @@ impl Security {
     }
 }
 
+/// Config builder that names its crypto provider.  Without one, rustls panics
+/// as soon as the dependency tree enables a second provider.
+fn builder() -> Result<rustls::ConfigBuilder<ClientConfig, rustls::WantsVerifier>> {
+    ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
+        .with_safe_default_protocol_versions()
+        .context("setting up TLS")
+}
+
 /// Build a rustls `ClientConfig` using the bundled Mozilla root store, plus
 /// any extra CA bundle the user specified.  When `insecure` is true,
 /// certificate validation is disabled (test/diagnostic use only).
@@ -55,14 +63,14 @@ pub fn build_client_config(ca_file: Option<&Path>, insecure: bool) -> Result<Arc
 
     let config = if insecure {
         // Danger: accept any server cert.  Documented in --help.
-        let mut cfg = ClientConfig::builder()
+        let mut cfg = builder()?
             .with_root_certificates(roots)
             .with_no_client_auth();
         cfg.dangerous()
             .set_certificate_verifier(Arc::new(danger::AcceptAnyCert));
         cfg
     } else {
-        ClientConfig::builder()
+        builder()?
             .with_root_certificates(roots)
             .with_no_client_auth()
     };
