@@ -100,6 +100,9 @@ skip = [
     { crate = "windows_x86_64_msvc",  reason = "split tracking windows-targets above" },
     { crate = "bitflags",             reason = "windows-* v1 vs v2 transitive split" },
 
+    # --- Build-time macro parsing -----------------------------------------
+    { crate = "syn",                  reason = "build-time only: macro crates are moving from syn 2 to 3 at their own pace" },
+
     # --- Linux desktop (Wayland + X11) ----------------------------------
     # winit pulls newer calloop / smithay than the accesskit linux backend.
     { crate = "calloop",               reason = "winit vs accesskit-linux transitive split" },
