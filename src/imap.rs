@@ -190,9 +190,22 @@ fn quote(s: &str) -> String {
     format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
+/// The command as it may appear in the log: LOGIN carries the password, and
+/// debug logs get pasted into tickets.
+fn loggable(cmd: &str) -> &str {
+    if cmd.starts_with("LOGIN ") {
+        "LOGIN <credentials hidden>"
+    } else {
+        cmd
+    }
+}
+
 /// Issue a tagged IMAP command, read response lines until "<tag> OK/NO/BAD".
 fn imap_cmd(s: &mut Stream, tag: &str, cmd: &str) -> Result<String> {
-    debug!(protocol = "imap", "C: {tag} {cmd}");
+    debug!(protocol = "imap", "C: {tag} {}", loggable(cmd));
+    if cmd.contains(['\r', '\n']) {
+        bail!("line breaks are not allowed in the username, password or folder");
+    }
     s.write_all(format!("{tag} {cmd}\r\n").as_bytes())
         .context("writing IMAP command")?;
     read_response(s, Some(tag))
@@ -222,5 +235,17 @@ fn read_response(s: &mut Stream, tag: Option<&str>) -> Result<String> {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn password_stays_out_of_the_log() {
+        let cmd = format!("LOGIN {} {}", quote("me@example.com"), quote("hunter2"));
+        assert!(!loggable(&cmd).contains("hunter2"));
+        assert_eq!(loggable("CAPABILITY"), "CAPABILITY");
     }
 }
